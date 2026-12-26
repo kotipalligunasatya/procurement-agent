@@ -1,4 +1,6 @@
 from uuid import uuid4
+from pathlib import Path
+from fastapi.responses import FileResponse
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -8,7 +10,9 @@ from pydantic import BaseModel
 from app.graph.workflow import graph
 
 app = FastAPI(title="Procurement Agent")
-
+@app.get("/")
+def home():
+    return FileResponse(Path(__file__).parent / "index.html")
 
 class Decision(BaseModel):
     approved: bool
