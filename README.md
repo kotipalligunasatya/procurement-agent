@@ -20,6 +20,8 @@ fetch requisition → run checks → suggest actions → LLM explanation → hum
 
 Python rules detect the problems. The LLM only words the explanation.
 
+The graph calls the diagnosis through an MCP server. Paused approvals are saved in PostgreSQL. API calls to the mock Oracle are retried on temporary failures.
+
 
 
 \## Checks
@@ -36,7 +38,7 @@ Python rules detect the problems. The LLM only words the explanation.
 
 \## Tech stack
 
-Python, LangGraph, LangChain, Ollama (llama3.2:3b), FastAPI, pytest
+Python, LangGraph, LangChain, Ollama (llama3.2:3b), MCP, FastAPI, PostgreSQL, pytest
 
 
 
@@ -67,6 +69,9 @@ Terminal 2: `uvicorn app.api.main:app --port 8001`
 
 
 Open http://127.0.0.1:8001/docs and try `PR-1001` to `PR-1005`.
+
+Create a PostgreSQL database named `procurement`, then add `DATABASE_URL` to a `.env` file.
+Without it, paused approvals are kept in memory.
 
 
 

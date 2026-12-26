@@ -1,6 +1,7 @@
 from typing import Literal, TypedDict
 
-from langgraph.checkpoint.memory import InMemorySaver
+from uuid import uuid4
+from app.graph.checkpointer import create_checkpointer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from langchain_ollama import ChatOllama
@@ -105,12 +106,12 @@ builder.add_edge("human_approval", "report_problems")
 builder.add_edge("report_problems", END)
 builder.add_edge("report_clear", END)
 
-graph = builder.compile(checkpointer=InMemorySaver())
+graph = builder.compile(checkpointer=create_checkpointer())
 
 
 if __name__ == "__main__":
     pr_id = input("Requisition ID: ").strip()
-    config = {"configurable": {"thread_id": pr_id}}
+    config = {"configurable": {"thread_id": str(uuid4())}}
 
     result = graph.invoke({"pr_id": pr_id}, config)
 
