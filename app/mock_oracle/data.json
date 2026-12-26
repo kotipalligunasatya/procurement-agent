@@ -1,0 +1,21 @@
+{
+  "requisitions": {
+    "PR-1001": {"status": "PENDING_APPROVAL", "amount": 45000, "supplier_id": "S-01", "department": "IT", "charge_account": "6100", "approver_id": "E-01"},
+    "PR-1002": {"status": "APPROVED", "amount": 30000, "supplier_id": "S-02", "department": "IT", "charge_account": "6100", "approver_id": "E-02"},
+    "PR-1003": {"status": "PENDING_APPROVAL", "amount": 250000, "supplier_id": "S-01", "department": "HR", "charge_account": "6200", "approver_id": "E-02"},
+    "PR-1004": {"status": "INCOMPLETE", "amount": 12000, "supplier_id": "S-01", "department": "IT", "charge_account": null, "approver_id": "E-02"},
+    "PR-1005": {"status": "APPROVED", "amount": 8000, "supplier_id": "S-01", "department": "IT", "charge_account": "6100", "approver_id": "E-02"}
+  },
+  "suppliers": {
+    "S-01": {"name": "Alpha Supplies", "active": true},
+    "S-02": {"name": "Beta Traders", "active": false}
+  },
+  "budgets": {
+    "IT": {"available": 500000},
+    "HR": {"available": 100000}
+  },
+  "approvers": {
+    "E-01": {"name": "Priya", "on_leave": true},
+    "E-02": {"name": "Arun", "on_leave": false}
+  }
+}
