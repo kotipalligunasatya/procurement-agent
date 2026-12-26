@@ -4,6 +4,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from langchain_ollama import ChatOllama
+from app.graph.mcp_client import call_tool
 
 from app.tools import procurement_tools as tools
 
@@ -31,7 +32,7 @@ def fetch_requisition(state: State) -> dict:
 
 
 def run_checks(state: State) -> dict:
-    return {"problems": tools.find_problems(state["requisition"])}
+    return {"problems": call_tool("diagnose_requisition", {"pr_id": state["pr_id"]})}
 
 
 def suggest_actions(state: State) -> dict:
