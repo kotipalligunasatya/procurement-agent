@@ -68,3 +68,24 @@ def test_amounts_match_supplier_prices(data):
 def test_alternative_suppliers(data, pr_id, expected):
     found = tools.find_alternative_suppliers(pr_id)
     assert [c["supplier_id"] for c in found] == expected
+
+@pytest.mark.parametrize(
+    "pr_id, expected",
+    [("PR-1001", "E-03"), ("PR-1006", "E-04"), ("PR-1011", "E-04")],
+)
+def test_next_approver(data, pr_id, expected):
+    assert tools.find_next_approver(pr_id)["approver_id"] == expected
+
+
+def test_approver_who_left(data):
+    assert tools.diagnose("PR-1011") == ["Approver E-05 (Kiran) has left the company"]
+
+
+def test_short_leave_waits(data):
+    data["approvers"]["E-01"]["leave_days"] = 2
+    assert tools.diagnose("PR-1001") == []
+
+
+def test_no_eligible_approver(data):
+    data["requisitions"]["PR-1001"]["amount"] = 5_000_000
+    assert tools.find_next_approver("PR-1001") is None

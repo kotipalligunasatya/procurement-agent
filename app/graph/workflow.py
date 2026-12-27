@@ -22,6 +22,10 @@ class State(TypedDict, total=False):
     alternatives: list[dict]
     supplier_id: str | None
     change_result: str
+    next_approver: dict | None
+    forward: bool
+    applied: bool
+    changes: list[str]
 
 
 FIXES = {
@@ -29,6 +33,7 @@ FIXES = {
     "budget": "Request more budget or reduce the amount",
     "on leave": "Reassign the approval to another approver",
     "Charge account": "Ask the requester to add a charge account",
+    "left the company": "Reassign the approval to another approver",
 }
 
 
@@ -50,7 +55,10 @@ def suggest_actions(state: State) -> dict:
     alternatives = []
     if any("inactive" in problem for problem in state["problems"]):
         alternatives = tools.find_alternative_suppliers(state["pr_id"])
-    return {"actions": actions, "alternatives": alternatives}
+        next_approver = None
+    if any(problem.startswith("Approver") for problem in state["problems"]):
+        next_approver = tools.find_next_approver(state["pr_id"])
+    return {"actions": actions, "alternatives": alternatives, "next_approver": next_approver}
 
 llm = ChatOllama(model="llama3.2:3b", temperature=0)
 
@@ -77,6 +85,8 @@ def human_approval(state: State) -> dict:
         "problems": state["problems"],
         "actions": state["actions"],
         "alternatives": state["alternatives"],
+        "next_approver": state["next_approver"],
+        "changes": state.get("changes", []),
     })
     if isinstance(answer, str):  # terminal run
         answer = {"approved": answer == "yes"}
@@ -86,33 +96,49 @@ def human_approval(state: State) -> dict:
     return {
         "decision": "approved" if answer["approved"] else "rejected",
         "supplier_id": chosen if chosen in offered else None,
+        "forward": bool(answer.get("forward")) and state["next_approver"] is not None,
     }
 
 
 def apply_change(state: State) -> dict:
-    if state["decision"] != "approved" or not state["supplier_id"]:
-        return {}
+    pr_id, pr = state["pr_id"], state["requisition"]
+    if state["decision"] != "approved":
+        return {"applied": False}
 
-    pr_id, new = state["pr_id"], state["supplier_id"]
     try:
-        tools.change_supplier(pr_id, new, state["requisition"]["supplier_id"])
+        if state["supplier_id"]:
+            tools.change_supplier(pr_id, state["supplier_id"], pr["supplier_id"])
+            done = f"supplier changed to {state['supplier_id']}"
+        elif state["forward"]:
+            person = state["next_approver"]
+            tools.change_approver(pr_id, person["approver_id"], pr["approver_id"])
+            done = f"approval forwarded to {person['name']}"
+        else:
+            return {"applied": False}
     except httpx.HTTPError as error:
-        return {"change_result": f"{pr_id}: change not confirmed. Check the requisition. ({error})"}
+        return {"applied": False, "change_result": f"{pr_id}: change not confirmed. Check the requisition. ({error})"}
 
-    remaining = "; ".join(tools.diagnose(pr_id)) or "none"
-    return {"change_result": f"{pr_id}: supplier changed to {new} and sent for re-approval. Remaining problems: {remaining}"}
+    return {"applied": True, "changes": state.get("changes", []) + [done]}
+
+
+def route_after_apply(state: State) -> Literal["fetch_requisition", "report_problems"]:
+    return "fetch_requisition" if state["applied"] else "report_problems"
 
 
 def report_problems(state: State) -> dict:
     if state.get("change_result"):
         return {"report": state["change_result"]}
+    made = "; ".join(state.get("changes", [])) or "none"
     return {
-        "report": f"{state['pr_id']}: proposed actions {state['decision']} "
-        f"({'; '.join(state['actions'])})"
+        "report": f"{state['pr_id']}: remaining actions {state['decision']} "
+        f"({'; '.join(state['actions'])}). Changes made: {made}"
     }
 
 
 def report_clear(state: State) -> dict:
+    made = "; ".join(state.get("changes", []))
+    if made:
+        return {"report": f"{state['pr_id']}: {made}. No problems remaining"}
     return {"report": f"{state['pr_id']}: no problems found"}
 
 
@@ -136,7 +162,7 @@ builder.add_conditional_edges("run_checks", route)
 builder.add_edge("suggest_actions", "explain")
 builder.add_edge("explain", "human_approval")
 builder.add_edge("human_approval", "apply_change")
-builder.add_edge("apply_change", "report_problems")
+builder.add_conditional_edges("apply_change", route_after_apply)
 builder.add_edge("report_problems", END)
 builder.add_edge("report_clear", END)
 
@@ -149,7 +175,7 @@ if __name__ == "__main__":
 
     result = graph.invoke({"pr_id": pr_id}, config)
 
-    if "__interrupt__" in result:
+    while "__interrupt__" in result:
         request = result["__interrupt__"][0].value
         print("Explanation:", request["explanation"])
         print("Problems:", request["problems"])

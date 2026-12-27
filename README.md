@@ -91,6 +91,16 @@ use the same currency and serve the site. The user picks one. The mock Oracle
 re-validates the choice, sends the requisition back for approval and writes an
 audit entry. The graph then re-runs the checks.
 
+## Approver forwarding
+If an approver has left or is on leave for more than 3 days, the agent suggests
+the delegate or a manager whose approval limit covers the amount. After human
+confirmation the request is reassigned and stays pending.
+
+## Multiple problems
+The graph re-runs the checks after each change and asks for approval again
+until no problems remain, or until you reject or no automatic fix exists.
+
+
 \## Current limitations
 
 \- Approval is recorded in the report; no data is changed
@@ -99,7 +109,7 @@ audit entry. The graph then re-runs the checks.
 
 \- No user authentication
 
-\- Replace "no data is changed" with "Only supplier replacement changes data, and only in the mock.
+\- Only supplier replacement and approver forwarding change data, and only in the mock.
 
 \- Keep "No user authentication". The audit log records a generic "web user".
 

@@ -34,10 +34,35 @@ def check_budget(department: str, amount: int) -> str | None:
     return None
 
 
+def is_unavailable(approver: dict) -> str | None:
+    if not approver.get("active", True):
+        return "has left the company"
+    if approver["on_leave"] and approver.get("leave_days", 0) > 3:
+        return "is on leave"
+    return None
+
+
 def check_approver(approver_id: str) -> str | None:
     approver = fetch(f"/approvers/{approver_id}")
-    if approver["on_leave"]:
-        return f"Approver {approver_id} ({approver['name']}) is on leave"
+    reason = is_unavailable(approver)
+    return f"Approver {approver_id} ({approver['name']}) {reason}" if reason else None
+
+
+def find_next_approver(pr_id: str) -> dict | None:
+    pr = fetch(f"/requisitions/{pr_id}")
+    current = fetch(f"/approvers/{pr['approver_id']}")
+
+    chain, manager = [], current.get("manager_id")
+    while manager and manager not in chain:
+        chain.append(manager)
+        manager = fetch(f"/approvers/{manager}").get("manager_id")
+
+    for approver_id in [current.get("delegate_id"), *chain]:
+        if not approver_id or approver_id == pr["approver_id"]:
+            continue
+        person = fetch(f"/approvers/{approver_id}")
+        if not is_unavailable(person) and not person["on_leave"] and person["limit"] >= pr["amount"]:
+            return {"approver_id": approver_id, "name": person["name"], "limit": person["limit"]}
     return None
 
 
@@ -94,6 +119,15 @@ def change_supplier(pr_id: str, supplier_id: str, expected: str) -> dict:
     response = httpx.patch(
         f"{BASE_URL}/requisitions/{pr_id}/supplier",
         json={"supplier_id": supplier_id, "expected_supplier_id": expected, "approved_by": "web user"},
+        timeout=10,
+    )
+    response.raise_for_status()
+    return response.json()
+
+def change_approver(pr_id: str, new: str, expected: str) -> dict:
+    response = httpx.patch(
+        f"{BASE_URL}/requisitions/{pr_id}/approver",
+        json={"approver_id": new, "expected_approver_id": expected, "approved_by": "web user"},
         timeout=10,
     )
     response.raise_for_status()

@@ -80,3 +80,34 @@ def change_supplier(pr_id: str, change: SupplierChange):
     with AUDIT_FILE.open("a", encoding="utf-8") as log:
         log.write(json.dumps(entry) + "\n")
     return entry
+
+class ApproverChange(BaseModel):
+    approver_id: str
+    expected_approver_id: str
+    approved_by: str
+
+
+@app.patch("/requisitions/{pr_id}/approver")
+def change_approver(pr_id: str, change: ApproverChange):
+    pr = find("requisitions", pr_id)
+    old = find("approvers", change.expected_approver_id)
+    new = find("approvers", change.approver_id)
+
+    if pr["approver_id"] != change.expected_approver_id or pr["status"] != "PENDING_APPROVAL":
+        raise HTTPException(409, "Requisition changed since it was reviewed")
+    if old["active"] and not (old["on_leave"] and old.get("leave_days", 0) > 3):
+        raise HTTPException(409, "Current approver is still available")
+    if not new["active"] or new["on_leave"] or new["limit"] < pr["amount"]:
+        raise HTTPException(409, "New approver is not eligible")
+
+    pr["approver_id"] = change.approver_id
+    entry = {
+        "time": datetime.now(timezone.utc).isoformat(),
+        "requisition": pr_id,
+        "approved_by": change.approved_by,
+        "old": {"approver_id": change.expected_approver_id},
+        "new": {"approver_id": change.approver_id},
+    }
+    with AUDIT_FILE.open("a", encoding="utf-8") as log:
+        log.write(json.dumps(entry) + "\n")
+    return entry

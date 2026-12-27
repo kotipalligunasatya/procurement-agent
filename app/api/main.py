@@ -17,6 +17,7 @@ def home():
 class Decision(BaseModel):
     approved: bool
     supplier_id: str | None = None
+    forward: bool = False
 
 
 @app.post("/diagnose/{pr_id}")
@@ -46,4 +47,6 @@ def decide(thread_id: str, decision: Decision):
         raise HTTPException(404, "No approval is waiting for this thread_id")
 
     result = graph.invoke(Command(resume=decision.model_dump()), config)
+    if "__interrupt__" in result:
+        return {"thread_id": thread_id, **result["__interrupt__"][0].value}
     return {"report": result["report"]}

@@ -29,3 +29,19 @@ def test_valid_change(client):
 def test_rejected_change(client, new, expected):
     assert change(client, new, expected).status_code == 409
     assert not server.AUDIT_FILE.exists()
+
+def forward(client, pr_id, new, expected):
+    body = {"approver_id": new, "expected_approver_id": expected, "approved_by": "tester"}
+    return client.patch(f"/requisitions/{pr_id}/approver", json=body)
+
+
+def test_forward(client):
+    assert forward(client, "PR-1001", "E-03", "E-01").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "pr_id, new, expected",
+    [("PR-1001", "E-03", "E-02"), ("PR-1006", "E-03", "E-01"), ("PR-1003", "E-04", "E-02")],
+)
+def test_forward_rejected(client, pr_id, new, expected):
+    assert forward(client, pr_id, new, expected).status_code == 409

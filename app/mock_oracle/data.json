@@ -9,7 +9,8 @@
     "PR-1007": {"status": "APPROVED", "amount": 52000, "supplier_id": "S-06", "department": "HR", "charge_account": "6200", "approver_id": "E-02", "item": "CHAIR", "quantity": 10, "currency": "INR", "site": "Hyderabad"},
     "PR-1008": {"status": "INCOMPLETE", "amount": 90000, "supplier_id": "S-01", "department": "FIN", "charge_account": null, "approver_id": "E-03", "item": "MONITOR", "quantity": 10, "currency": "INR", "site": "Hyderabad"},
     "PR-1009": {"status": "APPROVED", "amount": 80000, "supplier_id": "S-05", "department": "IT", "charge_account": "6100", "approver_id": "E-02", "item": "PROJECTOR", "quantity": 2, "currency": "INR", "site": "Hyderabad"},
-    "PR-1010": {"status": "APPROVED", "amount": 30000, "supplier_id": "S-01", "department": "OPS", "charge_account": "6300", "approver_id": "E-03", "item": "KEYBOARD", "quantity": 20, "currency": "INR", "site": "Hyderabad"}
+    "PR-1010": {"status": "APPROVED", "amount": 30000, "supplier_id": "S-01", "department": "OPS", "charge_account": "6300", "approver_id": "E-03", "item": "KEYBOARD", "quantity": 20, "currency": "INR", "site": "Hyderabad"},
+    "PR-1011": {"status": "PENDING_APPROVAL", "amount": 60000, "supplier_id": "S-01", "department": "IT", "charge_account": "6100", "approver_id": "E-05", "item": "KEYBOARD", "quantity": 40, "currency": "INR", "site": "Hyderabad"}
   },
   "suppliers": {
     "S-01": {"name": "Alpha Supplies", "active": true, "currency": "INR", "sites": ["Hyderabad", "Bengaluru"], "lead_time_days": 7, "rating": 4.2, "prices": {"MONITOR": 9000, "KEYBOARD": 1500, "CHAIR": 5000, "HEADSET": 2000}},
@@ -28,8 +29,11 @@
     "OPS": {"available": 300000}
   },
   "approvers": {
-    "E-01": {"name": "Priya", "on_leave": true, "delegate_id": "E-03"},
-    "E-02": {"name": "Arun", "on_leave": false},
-    "E-03": {"name": "Meera", "on_leave": false}
+    "E-01": {"name": "Priya", "active": true, "on_leave": true, "leave_days": 20, "limit": 100000, "delegate_id": "E-03", "manager_id": "E-04"},
+    "E-02": {"name": "Arun", "active": true, "on_leave": false, "limit": 500000, "manager_id": "E-04"},
+    "E-03": {"name": "Meera", "active": true, "on_leave": false, "limit": 100000, "manager_id": "E-04"},
+    "E-04": {"name": "Ravi", "active": true, "on_leave": false, "limit": 1000000},
+    "E-05": {"name": "Kiran", "active": false, "on_leave": false, "limit": 100000, "manager_id": "E-06"},
+    "E-06": {"name": "Sunita", "active": true, "on_leave": true, "leave_days": 15, "limit": 300000, "manager_id": "E-04"}
   }
 }

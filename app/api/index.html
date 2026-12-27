@@ -86,15 +86,17 @@ function list(parent, title, items, cls) {
 function show(reply, data) {
   reply.textContent = "";
   if (data.report) { add(reply, "p", data.report); return; }
+  if (data.changes?.length) add(reply, "p", "Done: " + data.changes.join("; "));
   add(reply, "p", data.explanation);
   list(reply, "Problems found", data.problems, "problem");
   list(reply, "Suggested actions", data.actions);
   const buttons = [];
-  const decide = async (approved, supplier_id) => {
+  const decide = async (approved, supplier_id, forward = false) => {
     buttons.forEach(b => b.disabled = true);
     try {
-      const result = await post("/decision/" + data.thread_id, { approved, supplier_id });
-      message(result.report, "bot");
+      const result = await post("/decision/" + data.thread_id, { approved, supplier_id, forward });
+      if (result.thread_id) show(message("", "bot"), result);
+      else message(result.report, "bot");
     } catch (error) {
       message("I couldn’t confirm your decision: " + error.message, "bot");
       buttons.forEach(b => b.disabled = false);
@@ -114,7 +116,9 @@ function show(reply, data) {
     b.disabled = !c.within_budget;
     if (!c.within_budget) buttons.pop();
   });
-  if (!options.length) button("Approve", "primary", () => decide(true));
+  const next = data.next_approver;
+  if (next) button(`Forward to ${next.name} · limit INR ${next.limit}`, "primary", () => decide(true, null, true));
+  if (!options.length && !next) button("Approve", "primary", () => decide(true));
   button("Reject", "", () => decide(false));
 }
 
