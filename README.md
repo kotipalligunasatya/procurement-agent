@@ -85,7 +85,11 @@ python -m pytest
 
 ```
 
-
+## Supplier replacement
+For an inactive supplier, the agent lists active suppliers that sell the item,
+use the same currency and serve the site. The user picks one. The mock Oracle
+re-validates the choice, sends the requisition back for approval and writes an
+audit entry. The graph then re-runs the checks.
 
 \## Current limitations
 
@@ -94,4 +98,8 @@ python -m pytest
 \- Paused approvals are lost when the server restarts
 
 \- No user authentication
+
+\- Replace "no data is changed" with "Only supplier replacement changes data, and only in the mock.
+
+\- Keep "No user authentication". The audit log records a generic "web user".
 

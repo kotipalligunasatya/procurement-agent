@@ -1,4 +1,5 @@
 from typing import Literal, TypedDict
+import httpx
 
 from uuid import uuid4
 from app.graph.checkpointer import create_checkpointer
@@ -18,6 +19,9 @@ class State(TypedDict, total=False):
     decision: str
     report: str
     explanation: str
+    alternatives: list[dict]
+    supplier_id: str | None
+    change_result: str
 
 
 FIXES = {
@@ -43,7 +47,10 @@ def suggest_actions(state: State) -> dict:
         for keyword, fix in FIXES.items()
         if keyword in problem
     ]
-    return {"actions": actions}
+    alternatives = []
+    if any("inactive" in problem for problem in state["problems"]):
+        alternatives = tools.find_alternative_suppliers(state["pr_id"])
+    return {"actions": actions, "alternatives": alternatives}
 
 llm = ChatOllama(model="llama3.2:3b", temperature=0)
 
@@ -69,11 +76,36 @@ def human_approval(state: State) -> dict:
         "explanation": state["explanation"],
         "problems": state["problems"],
         "actions": state["actions"],
+        "alternatives": state["alternatives"],
     })
-    return {"decision": "approved" if answer == "yes" else "rejected"}
+    if isinstance(answer, str):  # terminal run
+        answer = {"approved": answer == "yes"}
+
+    offered = [c["supplier_id"] for c in state["alternatives"]]
+    chosen = answer.get("supplier_id")
+    return {
+        "decision": "approved" if answer["approved"] else "rejected",
+        "supplier_id": chosen if chosen in offered else None,
+    }
+
+
+def apply_change(state: State) -> dict:
+    if state["decision"] != "approved" or not state["supplier_id"]:
+        return {}
+
+    pr_id, new = state["pr_id"], state["supplier_id"]
+    try:
+        tools.change_supplier(pr_id, new, state["requisition"]["supplier_id"])
+    except httpx.HTTPError as error:
+        return {"change_result": f"{pr_id}: change not confirmed. Check the requisition. ({error})"}
+
+    remaining = "; ".join(tools.diagnose(pr_id)) or "none"
+    return {"change_result": f"{pr_id}: supplier changed to {new} and sent for re-approval. Remaining problems: {remaining}"}
 
 
 def report_problems(state: State) -> dict:
+    if state.get("change_result"):
+        return {"report": state["change_result"]}
     return {
         "report": f"{state['pr_id']}: proposed actions {state['decision']} "
         f"({'; '.join(state['actions'])})"
@@ -96,13 +128,15 @@ builder.add_node("human_approval", human_approval)
 builder.add_node("report_problems", report_problems)
 builder.add_node("report_clear", report_clear)
 builder.add_node("explain", explain)
+builder.add_node("apply_change", apply_change)
 
 builder.add_edge(START, "fetch_requisition")
 builder.add_edge("fetch_requisition", "run_checks")
 builder.add_conditional_edges("run_checks", route)
 builder.add_edge("suggest_actions", "explain")
 builder.add_edge("explain", "human_approval")
-builder.add_edge("human_approval", "report_problems")
+builder.add_edge("human_approval", "apply_change")
+builder.add_edge("apply_change", "report_problems")
 builder.add_edge("report_problems", END)
 builder.add_edge("report_clear", END)
 

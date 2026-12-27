@@ -62,6 +62,43 @@ def find_problems(pr: dict) -> list[str]:
 def diagnose(pr_id: str) -> list[str]:
     return find_problems(fetch(f"/requisitions/{pr_id}"))
 
+def find_alternative_suppliers(pr_id: str) -> list[dict]:
+    pr = fetch(f"/requisitions/{pr_id}")
+    available = fetch(f"/budgets/{pr['department']}")["available"]
+    candidates = []
+
+    for supplier_id, supplier in fetch("/suppliers").items():
+        if (
+            supplier_id == pr["supplier_id"]
+            or not supplier["active"]
+            or pr["item"] not in supplier["prices"]
+            or supplier["currency"] != pr["currency"]
+            or pr["site"] not in supplier["sites"]
+        ):
+            continue
+
+        amount = supplier["prices"][pr["item"]] * pr["quantity"]
+        candidates.append({
+            "supplier_id": supplier_id,
+            "name": supplier["name"],
+            "amount": amount,
+            "difference": amount - pr["amount"],
+            "lead_time_days": supplier["lead_time_days"],
+            "rating": supplier["rating"],
+            "within_budget": amount <= available,
+        })
+
+    return sorted(candidates, key=lambda c: (c["amount"], c["lead_time_days"]))
+
+def change_supplier(pr_id: str, supplier_id: str, expected: str) -> dict:
+    response = httpx.patch(
+        f"{BASE_URL}/requisitions/{pr_id}/supplier",
+        json={"supplier_id": supplier_id, "expected_supplier_id": expected, "approved_by": "web user"},
+        timeout=10,
+    )
+    response.raise_for_status()
+    return response.json()
+
 if __name__ == "__main__":
     for number in range(1001, 1006):
         pr_id = f"PR-{number}"

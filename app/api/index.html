@@ -89,20 +89,33 @@ function show(reply, data) {
   add(reply, "p", data.explanation);
   list(reply, "Problems found", data.problems, "problem");
   list(reply, "Suggested actions", data.actions);
-  const yes = add(reply, "button", "Approve", "primary");
-  const no = add(reply, "button", "Reject");
-  const decide = async approved => {
-    yes.disabled = no.disabled = true;
+  const buttons = [];
+  const decide = async (approved, supplier_id) => {
+    buttons.forEach(b => b.disabled = true);
     try {
-      const result = await post("/decision/" + data.thread_id, { approved });
+      const result = await post("/decision/" + data.thread_id, { approved, supplier_id });
       message(result.report, "bot");
     } catch (error) {
-      message("Your decision wasn’t saved: " + error.message, "bot");
-      yes.disabled = no.disabled = false;
+      message("I couldn’t confirm your decision: " + error.message, "bot");
+      buttons.forEach(b => b.disabled = false);
     }
   };
-  yes.onclick = () => decide(true);
-  no.onclick = () => decide(false);
+  const button = (text, cls, action) => {
+    const b = add(reply, "button", text, cls);
+    b.onclick = action;
+    buttons.push(b);
+    return b;
+  };
+
+  const options = data.alternatives || [];
+  options.forEach(c => {
+    const b = button(`Switch to ${c.name} · INR ${c.amount} · ${c.lead_time_days} days · rating ${c.rating}`,
+      "primary", () => decide(true, c.supplier_id));
+    b.disabled = !c.within_budget;
+    if (!c.within_budget) buttons.pop();
+  });
+  if (!options.length) button("Approve", "primary", () => decide(true));
+  button("Reject", "", () => decide(false));
 }
 
 $("form").onsubmit = event => {

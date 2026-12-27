@@ -16,6 +16,7 @@ def home():
 
 class Decision(BaseModel):
     approved: bool
+    supplier_id: str | None = None
 
 
 @app.post("/diagnose/{pr_id}")
@@ -44,6 +45,5 @@ def decide(thread_id: str, decision: Decision):
     if "human_approval" not in graph.get_state(config).next:
         raise HTTPException(404, "No approval is waiting for this thread_id")
 
-    answer = "yes" if decision.approved else "no"
-    result = graph.invoke(Command(resume=answer), config)
+    result = graph.invoke(Command(resume=decision.model_dump()), config)
     return {"report": result["report"]}

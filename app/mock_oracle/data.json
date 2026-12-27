@@ -1,21 +1,35 @@
 {
   "requisitions": {
-    "PR-1001": {"status": "PENDING_APPROVAL", "amount": 45000, "supplier_id": "S-01", "department": "IT", "charge_account": "6100", "approver_id": "E-01"},
-    "PR-1002": {"status": "APPROVED", "amount": 30000, "supplier_id": "S-02", "department": "IT", "charge_account": "6100", "approver_id": "E-02"},
-    "PR-1003": {"status": "PENDING_APPROVAL", "amount": 250000, "supplier_id": "S-01", "department": "HR", "charge_account": "6200", "approver_id": "E-02"},
-    "PR-1004": {"status": "INCOMPLETE", "amount": 12000, "supplier_id": "S-01", "department": "IT", "charge_account": null, "approver_id": "E-02"},
-    "PR-1005": {"status": "APPROVED", "amount": 8000, "supplier_id": "S-01", "department": "IT", "charge_account": "6100", "approver_id": "E-02"}
+    "PR-1001": {"status": "PENDING_APPROVAL", "amount": 45000, "supplier_id": "S-01", "department": "IT", "charge_account": "6100", "approver_id": "E-01", "item": "MONITOR", "quantity": 5, "currency": "INR", "site": "Hyderabad"},
+    "PR-1002": {"status": "APPROVED", "amount": 30000, "supplier_id": "S-02", "department": "IT", "charge_account": "6100", "approver_id": "E-02", "item": "ROUTER", "quantity": 6, "currency": "INR", "site": "Hyderabad"},
+    "PR-1003": {"status": "PENDING_APPROVAL", "amount": 250000, "supplier_id": "S-01", "department": "HR", "charge_account": "6200", "approver_id": "E-02", "item": "CHAIR", "quantity": 50, "currency": "INR", "site": "Hyderabad"},
+    "PR-1004": {"status": "INCOMPLETE", "amount": 12000, "supplier_id": "S-01", "department": "IT", "charge_account": null, "approver_id": "E-02", "item": "KEYBOARD", "quantity": 8, "currency": "INR", "site": "Hyderabad"},
+    "PR-1005": {"status": "APPROVED", "amount": 8000, "supplier_id": "S-01", "department": "IT", "charge_account": "6100", "approver_id": "E-02", "item": "HEADSET", "quantity": 4, "currency": "INR", "site": "Hyderabad"},
+    "PR-1006": {"status": "PENDING_APPROVAL", "amount": 200000, "supplier_id": "S-02", "department": "IT", "charge_account": "6100", "approver_id": "E-01", "item": "ROUTER", "quantity": 40, "currency": "INR", "site": "Hyderabad"},
+    "PR-1007": {"status": "APPROVED", "amount": 52000, "supplier_id": "S-06", "department": "HR", "charge_account": "6200", "approver_id": "E-02", "item": "CHAIR", "quantity": 10, "currency": "INR", "site": "Hyderabad"},
+    "PR-1008": {"status": "INCOMPLETE", "amount": 90000, "supplier_id": "S-01", "department": "FIN", "charge_account": null, "approver_id": "E-03", "item": "MONITOR", "quantity": 10, "currency": "INR", "site": "Hyderabad"},
+    "PR-1009": {"status": "APPROVED", "amount": 80000, "supplier_id": "S-05", "department": "IT", "charge_account": "6100", "approver_id": "E-02", "item": "PROJECTOR", "quantity": 2, "currency": "INR", "site": "Hyderabad"},
+    "PR-1010": {"status": "APPROVED", "amount": 30000, "supplier_id": "S-01", "department": "OPS", "charge_account": "6300", "approver_id": "E-03", "item": "KEYBOARD", "quantity": 20, "currency": "INR", "site": "Hyderabad"}
   },
   "suppliers": {
-    "S-01": {"name": "Alpha Supplies", "active": true},
-    "S-02": {"name": "Beta Traders", "active": false}
+    "S-01": {"name": "Alpha Supplies", "active": true, "currency": "INR", "sites": ["Hyderabad", "Bengaluru"], "lead_time_days": 7, "rating": 4.2, "prices": {"MONITOR": 9000, "KEYBOARD": 1500, "CHAIR": 5000, "HEADSET": 2000}},
+    "S-02": {"name": "Beta Traders", "active": false, "currency": "INR", "sites": ["Hyderabad"], "lead_time_days": 6, "rating": 3.9, "prices": {"ROUTER": 5000}},
+    "S-03": {"name": "Gamma Networks", "active": true, "currency": "INR", "sites": ["Hyderabad"], "lead_time_days": 5, "rating": 4.5, "prices": {"ROUTER": 5200}},
+    "S-04": {"name": "Delta Tech", "active": true, "currency": "INR", "sites": ["Hyderabad", "Pune"], "lead_time_days": 12, "rating": 4.0, "prices": {"ROUTER": 4900, "HEADSET": 2100}},
+    "S-05": {"name": "Orion Visuals", "active": false, "currency": "INR", "sites": ["Hyderabad"], "lead_time_days": 10, "rating": 3.5, "prices": {"PROJECTOR": 40000}},
+    "S-06": {"name": "Sigma Furnishings", "active": false, "currency": "INR", "sites": ["Hyderabad"], "lead_time_days": 9, "rating": 3.8, "prices": {"CHAIR": 5200}},
+    "S-07": {"name": "Echo Global", "active": true, "currency": "USD", "sites": ["Hyderabad"], "lead_time_days": 21, "rating": 4.6, "prices": {"ROUTER": 60, "PROJECTOR": 480}},
+    "S-08": {"name": "Zen Systems", "active": true, "currency": "INR", "sites": ["Bengaluru"], "lead_time_days": 4, "rating": 4.4, "prices": {"ROUTER": 4800}}
   },
   "budgets": {
     "IT": {"available": 500000},
-    "HR": {"available": 100000}
+    "HR": {"available": 100000},
+    "FIN": {"available": 50000},
+    "OPS": {"available": 300000}
   },
   "approvers": {
-    "E-01": {"name": "Priya", "on_leave": true},
-    "E-02": {"name": "Arun", "on_leave": false}
+    "E-01": {"name": "Priya", "on_leave": true, "delegate_id": "E-03"},
+    "E-02": {"name": "Arun", "on_leave": false},
+    "E-03": {"name": "Meera", "on_leave": false}
   }
 }
